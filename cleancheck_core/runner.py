@@ -1,5 +1,6 @@
 import glob
 import json
+import os
 import re
 import subprocess
 from functools import lru_cache
@@ -113,7 +114,7 @@ def execute(root, check, override, directory, bundle, data, files, changed):
     }
     execution = subprocess.run(
         expand(command, directory, bundle, data), cwd=root, input=json.dumps(request), capture_output=True,
-        encoding="utf-8", timeout=timeout,
+        encoding="utf-8", timeout=timeout, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
     if execution.returncode:
         message = execution.stderr.strip() or execution.stdout.strip() or "no error message"

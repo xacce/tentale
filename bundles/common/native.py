@@ -13,6 +13,8 @@ SLANG = re.compile(
     r"^(?P<file>.+?)\((?P<line>\d+)(?:,(?P<column>\d+))?\)\s*:\s*"
     r"(?P<severity>error|warning)\s*(?P<rule>[\w-]*):\s*(?P<message>.+)$"
 )
+SLANG_HEADER = re.compile(r"^(error|warning)\[([^]]+)\]:\s*(.+)$")
+SLANG_LOCATION = re.compile(r"^\s*-->\s+(.+):(\d+):(\d+)\s*$")
 
 
 def location(root, file, line, column):
@@ -62,6 +64,26 @@ def text_findings(root, output, pattern, fallback):
                "message": message, **position}
 
 
+def slang_findings(root, output):
+    yield from text_findings(root, output, SLANG, "slangc")
+    current = None
+    for line in output.splitlines():
+        header = SLANG_HEADER.match(line)
+        if header:
+            if current is not None:
+                yield current
+            severity, rule, message = header.groups()
+            current = {"rule": rule, "severity": severity, "message": message}
+            continue
+        position = SLANG_LOCATION.match(line)
+        if current is not None and position:
+            current.update(location(root, *position.groups()))
+            yield current
+            current = None
+    if current is not None:
+        yield current
+
+
 def main():
     request = json.load(sys.stdin)
     root = Path(request["root"]).resolve()
@@ -84,7 +106,7 @@ def main():
     elif language == "csharp":
         findings = list(text_findings(root, combined, MSBUILD, "dotnet"))
     else:
-        findings = list(text_findings(root, combined, SLANG, "slangc"))
+        findings = list(slang_findings(root, combined))
     if execution.returncode and not any(item["severity"] == "error" for item in findings):
         raise SystemExit(combined.strip()[-3000:] or f"{command[0]} exited {execution.returncode}")
     print(json.dumps({"protocol": 1, "findings": findings}))

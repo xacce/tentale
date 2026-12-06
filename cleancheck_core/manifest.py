@@ -218,8 +218,8 @@ class Project:
         inputs = setup.get("inputs", [])
         if not isinstance(command, list) or not command or not all(isinstance(part, str) for part in command):
             raise ValueError(f"{name}: setup needs an executable command")
-        if not isinstance(inputs, list):
-            raise ValueError(f"{name}: setup inputs must be a list")
+        if not isinstance(inputs, list) or not all(isinstance(part, str) for part in inputs):
+            raise ValueError(f"{name}: setup inputs must be a list of paths")
         digest = hashlib.sha256(json.dumps(command).encode())
         digest.update(str(directory).encode())
         for path in inputs:
@@ -236,6 +236,8 @@ class Project:
         temporary = Path(tempfile.mkdtemp(dir=data.parent))
         try:
             argv = expand(command, directory, directory, temporary)
+            if Path(argv[0]).suffix.lower() in (".cmd", ".bat"):
+                raise ValueError(f"{name}: use an executable or an explicit script interpreter")
             execution = subprocess.run(argv, cwd=temporary, capture_output=True, encoding="utf-8",
                                        errors="replace", timeout=600)
             if execution.returncode:
