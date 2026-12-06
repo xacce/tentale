@@ -4,7 +4,7 @@ Tentale runs project checks and combines their results in one report. Add the co
 
 ## Add Tentale to a project
 
-You need Git and Python 3.13+. The Rust, C#, and GPU Slang bundles also need Node.js 22+ and npm. This is a private repository, so Git needs credentials with read access. Run these commands from the root of your project's Git repository.
+You need Git and Python 3.13+. The Rust, C#, and GPU Slang bundles also need Node.js 22+ and npm. Run these commands from the root of your project's Git repository.
 
 ```sh
 git submodule add https://github.com/xacce/tentale.git tools/cleancheck
