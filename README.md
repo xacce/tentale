@@ -1,10 +1,10 @@
 # Tentale
 
-Один раннер для проверок проекта. Ядро подключается как Git submodule. Каждый бандл содержит манифест и обычные исполняемые проверки. Бандлы пользователя и бандлы из этого репозитория подключаются одинаково.
+Tentale runs project checks and combines their results in one report. Add the core as a Git submodule, then choose which bundles to install. Every bundle uses the same manifest and check protocol, whether it comes from this repository or from your project.
 
-## Установка в проект
+## Add Tentale to a project
 
-Нужны Git и Python 3.13+. Для готовых языковых бандлов также нужны Node.js 22+ и npm. Запускать команды из корня проекта.
+You need Git and Python 3.13+. The Rust, C#, and GPU Slang bundles also need Node.js 22+ and npm. This is a private repository, so Git needs credentials with read access. Run these commands from the root of your project's Git repository.
 
 ```sh
 git submodule add https://github.com/xacce/tentale.git tools/cleancheck
@@ -15,15 +15,28 @@ python tools/cleancheck/cleancheck.py bundle-add rust https://github.com/xacce/t
 python tools/cleancheck/cleancheck.py run
 ```
 
-Для C# подставь `csharp` во все три позиции, для GPU Slang — `slang`. Закоммить ссылку на submodule, `.cleancheck.yml`, `.cleancheck.lock.json` и `.cleancheck/.gitignore`.
+To install C# or GPU Slang, use the same `bundle-add` command with `csharp` or `slang` in place of each `rust` in that command. Commit `.gitmodules`, the submodule entry, `.cleancheck.yml`, `.cleancheck.lock.json`, and `.cleancheck/.gitignore`.
 
-После клонирования, в том числе в CI, выполни `git submodule update --init`, установи зависимости Python и запусти `bundle-sync`, затем `run`. Для выборочного запуска есть `run --changed-from HEAD`. Проверки уровня проекта по-прежнему получают весь свой набор файлов, чтобы видеть дубли и связи между файлами.
+## Run from a fresh clone or CI
 
-## Свои проверки и бандлы
+```sh
+git submodule update --init
+python -m pip install -r tools/cleancheck/requirements.txt
+python tools/cleancheck/cleancheck.py bundle-sync
+python tools/cleancheck/cleancheck.py run
+```
 
-Положи программу и YAML-манифест проверки в проект. Например, скопируй папку [examples/project-bundle](examples/project-bundle) в `checks/own` и подключи её командой `bundle-add own checks/own --local`. Этот же каталог можно перенести в отдельный Git-репозиторий, поставить тег и добавить командой `bundle-add own URL --ref refs/tags/v1.0.0`.
+Use `run --changed-from HEAD` to restrict file-scoped checks to changes since `HEAD`, including untracked files. Project-scoped checks still receive all matching files so they can find duplicates and relationships across files.
 
-Если бандл для одной проверки не нужен, добавь путь к её манифесту в `checks` в `.cleancheck.yml`.
+## Write your own checks and bundles
+
+Put the checker program and its YAML manifest in your project. To try it, copy the example bundle to `checks/own` and install it with the command below. You can also publish the same directory as a Git repository, tag it, and install it with `bundle-add own URL --ref refs/tags/v1.0.0`. [Example bundle](examples/project-bundle)
+
+```sh
+python tools/cleancheck/cleancheck.py bundle-add own checks/own --local
+```
+
+For a standalone check, add its manifest path under `checks` in `.cleancheck.yml`.
 
 ```yaml
 checks:
@@ -34,13 +47,13 @@ overrides:
       allowed_directory: docs/notes/
 ```
 
-Манифест задаёт команду, область и настройки. Код программы читает запрос JSON из stdin и печатает ответ JSON в stdout. [Протокол и поля манифеста](PROTOCOL.md).
+The manifest declares the command, scope, and settings. The checker reads one JSON request from stdin and writes one JSON response to stdout. [Protocol and manifest reference](PROTOCOL.md)
 
-## Проверки и отчёты
+## Checks and reports
 
-Бандлы Rust, C# и Slang ищут совпадающие блоки по дереву синтаксиса и считают цикломатическую сложность. Поиск совпадений игнорирует пробелы и комментарии и сохраняет различия в именах и литералах. Он находит точные структурные дубли, включая дубли между файлами, в пределах каждого языка. Сложность и дубли показаны отдельными замечаниями в отчёте.
+The Rust, C#, and Slang bundles use syntax trees to find duplicate blocks and measure cyclomatic complexity. Duplicate detection ignores whitespace and comments, preserves differences in names and literals, and finds exact structural matches across files of the same language. The report lists complexity and duplicates as separate findings.
 
-Clippy, `dotnet build` и `slangc` доступны в тех же бандлах. Чтобы их запускать, установи соответствующий компилятор или SDK и включи проверку через `overrides`. Укажи аргументы проекта, если нужны нестандартный манифест, решение или shader entry point. Например:
+The bundles also include optional Clippy, `dotnet build`, and `slangc` checks. Install the corresponding compiler or SDK and enable the check under `overrides`. Use `settings.args` for project-specific arguments such as a custom manifest, a solution file, or a shader entry point.
 
 ```yaml
 overrides:
@@ -62,13 +75,13 @@ overrides:
           message: "Move this test function into a shader test file."
 ```
 
-Открой `.cleancheck/reports/index.html` для фильтруемого отчёта. Рядом находятся JSON и SARIF. `run` возвращает 0 при успешной проверке, 1 при замечаниях установленной важности, 2 при сбое проверки или конфигурации. По умолчанию предупреждения блокируют CI. `--fail-on error` поднимает порог.
+Open `.cleancheck/reports/index.html` for the filterable report. JSON and SARIF reports are in the same directory. The run command exits with 0 on success, 1 when findings meet the severity threshold, and 2 when a checker or the configuration fails. Warnings fail CI by default. Use `--fail-on error` to fail on errors only.
 
-## Версии
+## Update the core and bundles
 
-- Ядро обновляется отдельно через Git submodule.
-- Бандл обновляется командой `bundle-update rust --ref refs/tags/rust/v1.0.0` с указанием нужного тега. Для закреплённой ветки `bundle-update rust` обновляет её до текущего коммита.
-- `bundle-sync` восстанавливает ревизии из lock-файла. Lock-файл хранит версию бандла и SHA коммита. Точные версии зависимостей бандла входят в его коммит. Clippy, .NET SDK и Slang из PATH версионируются средствами проекта.
-- Бандл может выполнять собственную установку. Добавляй бандлы из источников, которым доверяешь выполнять код на своей машине.
+- To update the core, fetch a new core tag in the submodule, check it out, and commit the new submodule pointer in your project.
+- To update a bundle, run `python tools/cleancheck/cleancheck.py bundle-update rust --ref refs/tags/rust/v1.0.0` with the desired tag. For a bundle configured to follow a branch, omit `--ref` to update to the branch's current commit.
+- `bundle-sync` restores the commits recorded in the lockfile. Package versions are pinned in the bundle's own commit. Your project controls the versions of Clippy, the .NET SDK, and Slang supplied through PATH.
+- Bundles can run setup commands during installation. Install bundles from sources you trust to run code on your machine.
 
-Проверка ядра запускается командой `python -m unittest discover -s tests -v`.
+To test the core, run `python -m unittest discover -s tests -v` from the Tentale repository.
