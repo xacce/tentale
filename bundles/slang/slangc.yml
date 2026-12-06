@@ -1,0 +1,7 @@
+id: slangc
+protocol: 1
+command: ["{python}", "{bundle_dir}/../common/native.py", slang]
+scope: project
+include: ["**/*.slang"]
+enabled: false
+timeout_seconds: 300

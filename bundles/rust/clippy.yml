@@ -1,0 +1,7 @@
+id: clippy
+protocol: 1
+command: ["{python}", "{bundle_dir}/../common/native.py", rust]
+scope: project
+include: ["**/*.rs"]
+enabled: false
+timeout_seconds: 300

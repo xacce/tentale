@@ -1,0 +1,7 @@
+id: root-todo
+protocol: 1
+command: ["{python}", "{check_dir}/check.py"]
+scope: files
+include: ["**/*.md"]
+settings:
+  allowed_directory: notes/

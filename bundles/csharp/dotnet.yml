@@ -1,0 +1,7 @@
+id: dotnet
+protocol: 1
+command: ["{python}", "{bundle_dir}/../common/native.py", csharp]
+scope: project
+include: ["**/*.cs"]
+enabled: false
+timeout_seconds: 300

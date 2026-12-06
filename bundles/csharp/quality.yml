@@ -1,0 +1,8 @@
+id: quality
+protocol: 1
+command: [node, "{bundle_dir}/../common/quality.cjs", "{bundle_data}", csharp]
+scope: project
+include: ["**/*.cs"]
+settings:
+  max_complexity: 10
+  min_clone_lines: 4

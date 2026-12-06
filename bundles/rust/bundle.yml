@@ -1,0 +1,11 @@
+version: 1.0.0
+protocol: 1
+setup:
+  command: ["{python}", "{bundle_dir}/../common/setup.py", "{bundle_data}", rust]
+  inputs:
+    - ../common/setup.py
+    - ../common/package.json
+    - ../common/package-lock.json
+checks:
+  - quality.yml
+  - clippy.yml

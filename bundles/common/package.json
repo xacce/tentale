@@ -1,0 +1,8 @@
+{
+  "name": "cleancheck-source-quality",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@xberg-io/tree-sitter-language-pack": "2.0.0"
+  }
+}
