@@ -1,4 +1,4 @@
-# Cleancheck
+# Tentale
 
 Один раннер для проверок проекта. Ядро подключается как Git submodule. Каждый бандл содержит манифест и обычные исполняемые проверки. Бандлы пользователя и бандлы из этого репозитория подключаются одинаково.
 
@@ -7,11 +7,11 @@
 Нужны Git и Python 3.13+. Для готовых языковых бандлов также нужны Node.js 22+ и npm. Запускать команды из корня проекта.
 
 ```sh
-git submodule add https://github.com/xacce/cleancheck.git tools/cleancheck
+git submodule add https://github.com/xacce/tentale.git tools/cleancheck
 git -C tools/cleancheck checkout core/v1.0.0
 python -m pip install -r tools/cleancheck/requirements.txt
 python tools/cleancheck/cleancheck.py init
-python tools/cleancheck/cleancheck.py bundle-add rust https://github.com/xacce/cleancheck.git --path bundles/rust --ref refs/tags/rust/v1.0.0
+python tools/cleancheck/cleancheck.py bundle-add rust https://github.com/xacce/tentale.git --path bundles/rust --ref refs/tags/rust/v1.0.0
 python tools/cleancheck/cleancheck.py run
 ```
 
